@@ -1,5 +1,13 @@
+"""
+Project Control Room - Main Application
+
+Initializes the FastAPI application and provides
+basic application and health check endpoints.
+"""
+
 from fastapi import FastAPI
 
+# Initialize the FastAPI application
 app = FastAPI(title="Project Control Room",version="0.1.0")
 
 @app.get("/")
