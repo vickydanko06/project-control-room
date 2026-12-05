@@ -110,7 +110,10 @@ class User(Base):
     tasks: Mapped[list["Task"]] = relationship(back_populates="assigned_user")
     uploaded_documents: Mapped[list["Document"]] = relationship(back_populates="uploaded_by")
     assigned_questionnaires: Mapped[list["Questionnaire"]] = relationship(back_populates="assigned_analyst")
-    
+    uploaded_attachments: Mapped[list["QuestionnaireAttachment"]] = relationship(back_populates="uploaded_by")
+    managed_findings: Mapped[list["Finding"]] = relationship(back_populates="project_manager", foreign_keys="Finding.pm_assigned_id")
+    assigned_findings: Mapped[list["Finding"]] = relationship(back_populates="assigned_user", foreign_keys="Finding.assigned_to_id")
+    response_findings: Mapped[list["Finding"]] = relationship(back_populates="responder", foreign_keys="Finding.response_by_id")
 
 class Finding(Base):
     """Represents an audit finding within Control Room."""
@@ -133,6 +136,11 @@ class Finding(Base):
     date_closed: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
+    #Relationships
+    tasks: Mapped[list["Task"]] = relationship(back_populates="finding")
+    project_manager: Mapped[Optional["User"]] = relationship(back_populates="managed_findings",foreign_keys=[pm_assigned_id])
+    assigned_user: Mapped[Optional["User"]] = relationship(back_populates="assigned_findings", foreign_keys=[assigned_to_id])
+    responder: Mapped["User"] = relationship(back_populates="response_findings", foreign_keys=[response_by_id])
 class Questionnaire(Base):
     """Represents a client questionnaire within Control Room."""
 
@@ -151,6 +159,8 @@ class Questionnaire(Base):
 
     #Relationships
     assigned_analyst: Mapped["User"] = relationship(back_populates="assigned_questionnaires")
+    tasks: Mapped[list["Task"]] = relationship(back_populates="questionnaire")
+    attachments: Mapped[list["QuestionnaireAttachment"]] = relationship(back_populates="questionnaire")
 
 class Task(Base):
     """Represents an individual user task within Control Room."""
@@ -170,6 +180,8 @@ class Task(Base):
 
     # Relationships
     assigned_user: Mapped["User"] = relationship(back_populates="tasks")
+    finding: Mapped[Optional["Finding"]] = relationship(back_populates="tasks")
+    questionnaire: Mapped[Optional["Questionnaire"]] = relationship(back_populates="tasks")
 
 class Document(Base):
     """Represents a document within Control Room."""
@@ -203,3 +215,8 @@ class QuestionnaireAttachment(Base):
     file_path: Mapped[str] = mapped_column(String(1024), nullable = False)
     uploaded_by_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+    #Relationship
+    uploaded_by: Mapped["User"] = relationship(back_populates="uploaded_attachments")
+    questionnaire: Mapped["Questionnaire"] = relationship(back_populates="attachments")
+
