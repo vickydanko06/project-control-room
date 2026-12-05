@@ -4,10 +4,13 @@ Project Control Room - Database Configuration
 Configures database connectivity, session management,
 and the declarative base for database models.
 """
+from pathlib import Path
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
+DATA_DIR = Path("data")
+DATA_DIR.mkdir(parents=True,exist_ok=True)
 DATABASE_URL = "sqlite:///./data/control_room.db"
 
 #Configure the SQLite database engine for FastAPI requests
