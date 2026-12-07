@@ -9,6 +9,8 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
 from backend.auth import router as auth_router
+from backend.findings import router as findings_router
+
 from backend.database import init_db
 
 @asynccontextmanager
@@ -22,6 +24,7 @@ app = FastAPI(title="Project Control Room",version="0.1.0", lifespan=lifespan)
 
 #Connect Authentication Router
 app.include_router(auth_router)
+app.include_router(findings_router)
 
 @app.get("/")
 def root():

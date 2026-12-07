@@ -134,3 +134,191 @@ def get_finding(
             detail="Finding not found"
         )
     return finding
+
+@router.patch("/{finding_id}", response_model=FindingResponse)
+def update_finding(finding_id: int, finding_data:FindingUpdate, db:Session = Depends(get_db),current_user: User = Depends(require_roles(
+            UserRole.ANALYST,
+            UserRole.MANAGER,
+            UserRole.ADMIN
+        )
+    )) -> Finding:
+    """Ability to update a part of a finding"""
+
+    finding = db.query(Finding).filter(Finding.id == finding_id).first()
+    if not finding:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Finding not found"
+        )
+    update_data = finding_data.model_dump(exclude_unset=True)
+
+    required_fields =["topic","remediation_deadline","risk_level"]
+    for field in required_fields:
+        if field in update_data and update_data[field] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"{field} cannot be null"
+            )
+    try:
+        for field, value in update_data.items():
+            setattr(finding,field,value)
+            db.commit()
+            db.refresh(finding)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail ="Unable to update finding due to a database constraint violation"
+        )
+    return finding
+
+
+@router.patch(
+    "/{finding_id}/assign",
+    response_model=FindingResponse
+)
+def assign_finding(
+    finding_id: int,
+    finding_data: FindingAssignment,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.ANALYST,
+            UserRole.MANAGER,
+            UserRole.ADMIN
+        )
+    )
+) -> Finding:
+    """Assign or update employee assignments for a finding."""
+
+    finding = db.query(Finding).filter(
+        Finding.id == finding_id
+    ).first()
+
+    if not finding:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Finding not found"
+        )
+
+    update_data = finding_data.model_dump(exclude_unset=True)
+
+    if "response_by_id" in update_data and update_data["response_by_id"] is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="response_by_id cannot be null"
+        )
+
+    for field, value in update_data.items():
+        if value is not None:
+            employee = db.query(User).filter(
+                User.id == value
+            ).first()
+
+            if not employee:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Employee not found for {field}"
+                )
+
+    try:
+        for field, value in update_data.items():
+            setattr(finding, field, value)
+
+        db.commit()
+        db.refresh(finding)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Unable to assign finding due to a database constraint violation"
+        )
+
+    return finding
+
+@router.patch("/{finding_id}/status",response_model=FindingResponse)
+def update_finding_status(finding_id: int,
+    finding_data: FindingStatusUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.ANALYST,
+            UserRole.MANAGER,
+            UserRole.ADMIN
+        )
+    )) -> Finding:
+    """Update a finding's status and closing date."""
+
+    finding = db.query(Finding).filter(
+        Finding.id == finding_id
+    ).first()
+
+    if not finding:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Finding not found"
+        )
+
+    try:
+        finding.status = finding_data.status
+
+        if finding.status == FindingStatus.CLOSED:
+            if finding.date_closed is None:
+                finding.date_closed=datetime.now(timezone.utc)
+        else:
+            finding.date_closed = None
+
+
+        db.commit()
+        db.refresh(finding)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Unable to update finding status due to a database constraint violation"
+        )
+
+    return finding
+
+@router.patch(
+    "/{finding_id}/archive",
+    response_model=FindingResponse
+)
+def archive_finding(
+    finding_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.MANAGER,
+            UserRole.ADMIN
+        )
+    )
+) -> Finding:
+    """Archive a finding without permanently deleting it."""
+
+    finding = db.query(Finding).filter(
+        Finding.id == finding_id
+    ).first()
+
+    if not finding:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Finding not found"
+        )
+
+    try:
+        finding.is_archived = True
+
+        db.commit()
+        db.refresh(finding)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Unable to archive finding"
+        )
+
+    return finding
