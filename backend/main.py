@@ -1,14 +1,27 @@
 """
 Project Control Room - Main Application
 
-Initializes the FastAPI application and provides
-basic application and health check endpoints.
+Initializes the FastAPI application, authentication router integration, automatic database initialization, and provides basic application and health check endpoints.
 """
 
 from fastapi import FastAPI
 
+from contextlib import asynccontextmanager
+
+from backend.auth import router as auth_router
+from backend.database import init_db
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage application startup and shutdown."""
+    init_db()
+    yield
+
 # Initialize the FastAPI application
-app = FastAPI(title="Project Control Room",version="0.1.0")
+app = FastAPI(title="Project Control Room",version="0.1.0", lifespan=lifespan)
+
+#Connect Authentication Router
+app.include_router(auth_router)
 
 @app.get("/")
 def root():
