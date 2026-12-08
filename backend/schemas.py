@@ -8,7 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from datetime import datetime
 from typing import Optional
 
-from backend.models import UserRole, FindingStatus, RiskLevel
+from backend.models import UserRole, FindingStatus, RiskLevel, TaskPriority, TaskStatus
 
 class UserCreate(BaseModel):
     """Validate incoming requests for new user accounts."""
@@ -96,3 +96,42 @@ class FindingAssignment(BaseModel):
 class FindingStatusUpdate(BaseModel):
     """Validates requests to change the status of an existing audit finding"""
     status: FindingStatus
+
+class TaskCreate(BaseModel):
+    """Validates the creation of tasks"""
+    title: str = Field(min_length=1,max_length=255)
+    description: Optional[str] = Field(default = None)
+    questionnaire_id: Optional[int] = Field(default = None, gt=0)
+    finding_id: Optional[int] = Field(default=None,gt=0)
+    priority: TaskPriority
+    due_date: datetime 
+
+class TaskUpdate(BaseModel):
+    """Validates partial updates to tasks"""
+    title: Optional[str] =Field(default=None,min_length=1,max_length=255)
+    description: Optional[str] = Field(default=None)
+    questionnaire_id: Optional[int] = Field(default=None,gt=0)
+    finding_id: Optional[int] = Field(default=None,gt=0)
+    due_date: Optional[datetime] = Field(default = None)
+
+class TaskResponse(BaseModel):
+    """Response schema for tasks"""
+    id: int
+    title: str
+    status: TaskStatus
+    description: Optional[str] = Field(default=None)
+    questionnaire_id: Optional[int] = Field(default=None)
+    finding_id: Optional[int] = Field(default=None)
+    assigned_to_id: int
+    priority: TaskPriority
+    due_date: datetime
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+class TaskPriorityUpdate(BaseModel):
+    """Update Priority on task"""
+    priority: TaskPriority
+
+class TaskStatusUpdate(BaseModel):
+    """Update Status on task"""
+    status: TaskStatus
