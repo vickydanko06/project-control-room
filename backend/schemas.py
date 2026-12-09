@@ -8,7 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from datetime import datetime
 from typing import Optional
 
-from backend.models import UserRole, FindingStatus, RiskLevel, TaskPriority, TaskStatus
+from backend.models import UserRole, FindingStatus, RiskLevel, TaskPriority, TaskStatus, DocumentFileType, IndexingStatus
 
 class UserCreate(BaseModel):
     """Validate incoming requests for new user accounts."""
@@ -135,3 +135,33 @@ class TaskPriorityUpdate(BaseModel):
 class TaskStatusUpdate(BaseModel):
     """Update Status on task"""
     status: TaskStatus
+
+class DocumentCreate(BaseModel):
+    """Validate document metadata during upload"""
+    title: str = Field(min_length=1,max_length=255)
+    version: str = Field(min_length=1,max_length=50)
+    date_published: datetime
+class DocumentUpdate(BaseModel):
+    """Update existing document metadata"""
+    title: Optional[str] = Field(default=None,min_length=1,max_length=255)
+    version: Optional[str] = Field(default=None,min_length=1,max_length=50)
+    date_published: Optional[datetime] = Field(default=None)
+class DocumentResponse(BaseModel):
+    """Return document information"""
+    id: int
+    title: str
+    file_name: str
+    version: str
+    file_type: DocumentFileType
+    date_published: datetime
+    date_uploaded: datetime
+    uploaded_by_id: int
+    is_archived: bool
+    indexing_status:IndexingStatus
+
+    model_config=ConfigDict(from_attributes=True)
+
+class DocumentReplace(BaseModel):
+    """Validate metadata for a replacement file"""
+    version: str = Field(min_length=1, max_length=50)
+    date_published: datetime
