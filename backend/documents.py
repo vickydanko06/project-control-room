@@ -95,7 +95,7 @@ def validate_file_size(file_size: int) -> None:
 
     if file_size > MAX_FILE_SIZE:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="File exceeds the maximum allowed size"
         )
 
@@ -428,6 +428,12 @@ def replace_document(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Document not found"
         )
+    if document.is_archived:
+        raise HTTPException(
+            status_code=409,
+            detail="Archived documents cannot be replaced."
+        )
+    
 
     try:
         replacement_data = DocumentReplace(
@@ -573,5 +579,13 @@ def delete_document(
             detail="Unable to delete document"
         )
 
-    file_path = Path(document.file_path).resolve()
+    # Remove the physical file after successful database deletion
+    try:
+        file_path.unlink(missing_ok=True)
+
+    except OSError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Document record deleted, but physical file removal failed"
+        ) from exc
 

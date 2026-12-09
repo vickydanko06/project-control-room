@@ -1,0 +1,12 @@
+Internal Audit Policy
+
+Version: 2.0
+Department: Risk and Compliance
+
+All critical audit findings must be remediated within 15 days.
+
+High-risk findings must be remediated within 45 days.
+
+Medium-risk findings must be remediated within 90 days.
+
+All remediation activities must be documented and approved by a manager before closure.
