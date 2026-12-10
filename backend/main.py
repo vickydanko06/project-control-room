@@ -12,6 +12,7 @@ from backend.auth import router as auth_router
 from backend.findings import router as findings_router
 from backend.tasks import router as tasks_router
 from backend.documents import router as documents_router
+from backend.questionnaires import router as questionnaires_router
 
 from backend.database import init_db
 
@@ -29,6 +30,7 @@ app.include_router(auth_router)
 app.include_router(findings_router)
 app.include_router(tasks_router)
 app.include_router(documents_router)
+app.include_router(questionnaires_router)
 
 @app.get("/")
 def root():

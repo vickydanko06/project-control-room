@@ -8,7 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from datetime import datetime
 from typing import Optional
 
-from backend.models import UserRole, FindingStatus, RiskLevel, TaskPriority, TaskStatus, DocumentFileType, IndexingStatus
+from backend.models import UserRole, FindingStatus, RiskLevel, TaskPriority, TaskStatus, DocumentFileType, IndexingStatus, QuestionnaireStatus
 
 class UserCreate(BaseModel):
     """Validate incoming requests for new user accounts."""
@@ -45,6 +45,7 @@ class Token(BaseModel):
     access_token: str
     token_type: str = Field(default="bearer")
 
+# ====== Finding Schemas ======
 class FindingCreate(BaseModel):
     """Validates submitted information for when an employee creates a new audit finding"""
     client: Optional[str] = Field(default=None, max_length=255)
@@ -96,6 +97,8 @@ class FindingAssignment(BaseModel):
 class FindingStatusUpdate(BaseModel):
     """Validates requests to change the status of an existing audit finding"""
     status: FindingStatus
+
+# ====== Task Schemas ======
 
 class TaskCreate(BaseModel):
     """Validates the creation of tasks"""
@@ -165,3 +168,56 @@ class DocumentReplace(BaseModel):
     """Validate metadata for a replacement file"""
     version: str = Field(min_length=1, max_length=50)
     date_published: datetime
+
+# ====== Questionnaire Schemas ======
+
+class QuestionnaireCreate(BaseModel):
+    """Validate the creation of a Questionnaire"""
+    client: str = Field(min_length=1,max_length=255)
+    line_of_business: str = Field(min_length=1, max_length=100)
+    application_in_scope: str = Field(min_length=1,max_length=255)
+    deadline: datetime
+    questions: Optional[str] = Field(default=None)
+    analyst_assigned_id: int = Field(gt =0)
+
+class QuestionnaireUpdate(BaseModel):
+    """Validates the partial update of a Questionnaire"""
+    client: Optional[str] = Field(default=None,min_length=1,max_length=255)
+    line_of_business: Optional[str] = Field(default=None,min_length=1,max_length=100)
+    application_in_scope: Optional[str] = Field(default=None,min_length=1,max_length=255)
+    deadline: Optional[datetime] = Field(default=None)
+    questions: Optional[str] = Field(default=None)
+
+class QuestionnaireResponse(BaseModel):
+    """Validates the response back to the API client for questionnaires"""
+    id: int
+    client: str
+    line_of_business: str
+    application_in_scope: str
+    deadline: datetime
+    questions: Optional[str] = Field(default=None)
+    analyst_assigned_id: int
+    status: QuestionnaireStatus
+    date_entered: datetime
+    date_completed: Optional[datetime] = Field(default=None)
+
+    model_config=ConfigDict(from_attributes=True)
+
+class QuestionnaireStatusUpdate(BaseModel):
+    """Validates the ability to update status"""
+    status: QuestionnaireStatus
+
+class QuestionnaireAssignmentUpdate(BaseModel):
+    """Validates the ability to update assignment"""
+    analyst_assigned_id: int = Field(gt=0)
+
+class QuestionnaireAttachmentResponse(BaseModel):
+    """Questionnaire response will return attachment metadata without showing the internal file path"""
+    id: int
+    questionnaire_id: int
+    file_name: str
+    file_type: DocumentFileType
+    uploaded_by_id: int
+    uploaded_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
