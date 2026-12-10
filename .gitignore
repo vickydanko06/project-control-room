@@ -234,3 +234,9 @@ __marimo__/
 data/documents/
 
 data/questionnaire_attachments/
+
+# RAG vector database
+data/chroma_db/
+
+# macOS system files
+.DS_Store

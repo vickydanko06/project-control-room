@@ -265,3 +265,36 @@ class DashboardResponse(BaseModel):
     questionnaires: DashboardMetrics
 
     top_tasks: list[DashboardTaskResponse]
+
+class AIAskRequest(BaseModel):
+    """AI Question Request """
+    question: str = Field(min_length=1,max_length=2000)
+
+class AISource(BaseModel):
+    """Source information Model"""
+    document_id: int
+    title: str
+    version: str
+    file_name: str
+    date_published: datetime
+    chunk_index: int
+    distance: float
+
+class AIAskResponse(BaseModel):
+    """Response to an employee question"""
+    answer: str
+    sources: list[AISource]
+    disclaimer: str
+
+class AIHealthResponse(BaseModel):
+    """Response for AI service health"""
+    status: str
+    chromadb: str
+    ollama: str
+
+
+class AIStatsResponse(BaseModel):
+    """Response for AI indexing statistics"""
+    indexed_documents: int
+    total_chunks: int
+    model: str

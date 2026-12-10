@@ -8,6 +8,8 @@ All document endpoints require authentication. Document creation is
 restricted to managers and administrators.
 """
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -18,13 +20,18 @@ from pathlib import Path
 from uuid import uuid4
 from pydantic import ValidationError
 
+from rag.indexing import index_document
+from rag.vector_store import remove_document_chunks
+
 from backend.database import get_db
 from backend.models import Document, User, UserRole, DocumentFileType, IndexingStatus
 from backend.schemas import DocumentCreate, DocumentUpdate, DocumentResponse, DocumentReplace
 from backend.auth import get_current_user, require_roles
 
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["Documents"])
+
 
 DOCUMENT_STORAGE = (
     Path(__file__).resolve().parent.parent / "data" / "documents"
@@ -222,6 +229,10 @@ def create_document(
 
     db.refresh(document)
 
+    index_document(db, document, DOCUMENT_STORAGE)
+
+    db.refresh(document)
+
     return document
 
 
@@ -344,13 +355,27 @@ def download_document(
         media_type="application/octet-stream"
     )
 
-@router.patch("/{document_id}/metadata",response_model=DocumentResponse,status_code=status.HTTP_200_OK)
-def update_document_metadata(document_id: int,document_data: DocumentUpdate,db: Session = Depends(get_db),current_user: User = Depends(require_roles(UserRole.MANAGER, UserRole.ADMIN))):
+@router.patch(
+    "/{document_id}/metadata",
+    response_model=DocumentResponse,
+    status_code=status.HTTP_200_OK
+)
+def update_document_metadata(
+    document_id: int,
+    document_data: DocumentUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(UserRole.MANAGER, UserRole.ADMIN)
+    )
+):
     """
     Update metadata for an existing repository document.
 
     Allow partial updates to the title, version, and publication date
-    without modifying the physical file or its indexing status.
+    without modifying the physical file.
+
+    Reindex active documents to synchronize citation metadata.
+    Preserve the archived status of archived documents.
 
     Raise HTTP 404 if the document does not exist, HTTP 422 for
     invalid metadata values, or HTTP 409 if a database constraint
@@ -358,6 +383,7 @@ def update_document_metadata(document_id: int,document_data: DocumentUpdate,db: 
 
     Restrict access to managers and administrators.
     """
+
     document = db.query(Document).filter(
         Document.id == document_id
     ).first()
@@ -367,6 +393,7 @@ def update_document_metadata(document_id: int,document_data: DocumentUpdate,db: 
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Document not found"
         )
+
     update_data = document_data.model_dump(exclude_unset=True)
 
     for field in ["title", "version", "date_published"]:
@@ -380,6 +407,10 @@ def update_document_metadata(document_id: int,document_data: DocumentUpdate,db: 
         for field, value in update_data.items():
             setattr(document, field, value)
 
+        # Mark active documents for reindexing
+        if not document.is_archived:
+            document.indexing_status = IndexingStatus.PENDING
+
         db.commit()
 
     except IntegrityError:
@@ -391,6 +422,11 @@ def update_document_metadata(document_id: int,document_data: DocumentUpdate,db: 
         )
 
     db.refresh(document)
+
+    # Synchronize document metadata with ChromaDB
+    if not document.is_archived:
+        index_document(db, document, DOCUMENT_STORAGE)
+        db.refresh(document)
 
     return document
 
@@ -480,8 +516,17 @@ def replace_document(
 
     db.refresh(document)
 
+    index_document(db, document, DOCUMENT_STORAGE)
+
+    db.refresh(document)
+
     return document
 
+@router.patch(
+    "/{document_id}/archive",
+    response_model=DocumentResponse,
+    status_code=status.HTTP_200_OK
+)
 @router.patch(
     "/{document_id}/archive",
     response_model=DocumentResponse,
@@ -498,10 +543,11 @@ def archive_document(
     Archive an existing repository document.
 
     Preserve the database record and physical file while marking
-    the document as archived and updating its indexing status.
+    the document as archived and removing its indexed chunks.
 
     Restrict access to managers and administrators.
     """
+
     document = db.query(Document).filter(
         Document.id == document_id
     ).first()
@@ -528,6 +574,14 @@ def archive_document(
 
     db.refresh(document)
 
+    # Remove archived document chunks from ChromaDB
+    try:
+        remove_document_chunks(document.id)
+    except Exception:
+        logger.exception(
+            "Unable to remove archived document chunks."
+        )
+
     return document
 
 @router.delete(
@@ -542,13 +596,16 @@ def delete_document(
     )
 ):
     """
-    Permanently delete a repository document and its physical file.
+    Permanently delete a repository document, its physical file,
+    and its indexed chunks.
 
     Validate the storage path before deleting the database record.
-    Remove the physical file after a successful database commit.
+    Remove indexed chunks and the physical file after a successful
+    database commit.
 
     Restrict access to managers and administrators.
     """
+
     document = db.query(Document).filter(
         Document.id == document_id
     ).first()
@@ -579,13 +636,22 @@ def delete_document(
             detail="Unable to delete document"
         )
 
-    # Remove the physical file after successful database deletion
+    # Remove indexed chunks from ChromaDB
+    try:
+        remove_document_chunks(document_id)
+    except Exception:
+        logger.exception(
+            "Unable to remove deleted document chunks."
+        )
+
+    # Remove the physical file
     try:
         file_path.unlink(missing_ok=True)
 
-    except OSError as exc:
+    except OSError:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Document record deleted, but physical file removal failed"
-        ) from exc
+            detail="Unable to delete physical document file"
+        )
 
+    return None

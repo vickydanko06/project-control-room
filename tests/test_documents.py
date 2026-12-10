@@ -16,7 +16,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.database import Base, get_db, enable_foreign_keys
-from backend.models import User, UserRole, Document
+from backend.models import User, UserRole, Document, IndexingStatus
+
+from unittest.mock import Mock
 
 os.environ.setdefault(
     "SECRET_KEY", "control-room-test-only-secret-key"
@@ -58,7 +60,7 @@ def db_session():
 
 @pytest.fixture
 def client(db_session, tmp_path, monkeypatch):
-    """Provide a FastAPI client with isolated database and file storage."""
+    """Provide an isolated API client with mocked indexing."""
 
     # Create temporary document storage
     test_storage = tmp_path / "documents"
@@ -69,6 +71,26 @@ def client(db_session, tmp_path, monkeypatch):
         documents_module,
         "DOCUMENT_STORAGE",
         test_storage
+    )
+
+    # Simulate successful document indexing
+    def mock_index_document(db, document, storage_root):
+        document.indexing_status = IndexingStatus.INDEXED
+        db.commit()
+        db.refresh(document)
+        return 1
+
+    monkeypatch.setattr(
+        documents_module,
+        "index_document",
+        Mock(side_effect=mock_index_document)
+    )
+
+    # Prevent changes to the live ChromaDB repository
+    monkeypatch.setattr(
+        documents_module,
+        "remove_document_chunks",
+        Mock(return_value=None)
     )
 
     def override_get_db():
@@ -221,7 +243,7 @@ def test_upload_document_success(
     assert data["file_type"] == "txt"
     assert data["uploaded_by_id"] == admin_user.id
     assert data["is_archived"] is False
-    assert data["indexing_status"] == "Pending"
+    assert data["indexing_status"] == "Indexed"
 
     # Verify database record
     document = db_session.get(Document, data["id"])
@@ -463,7 +485,7 @@ def test_replace_document(
     assert updated["title"] == original["title"]
     assert updated["version"] == "2"
     assert updated["file_name"] == replacement_document.name
-    assert updated["indexing_status"] == "Pending"
+    assert updated["indexing_status"] == "Indexed"
     assert updated["uploaded_by_id"] == original["uploaded_by_id"]
     assert updated["is_archived"] is False
 
