@@ -7,6 +7,7 @@ API Schemas
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from datetime import datetime
 from typing import Optional
+from enum import Enum
 
 from backend.models import UserRole, FindingStatus, RiskLevel, TaskPriority, TaskStatus, DocumentFileType, IndexingStatus, QuestionnaireStatus
 
@@ -221,3 +222,46 @@ class QuestionnaireAttachmentResponse(BaseModel):
     uploaded_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+# ====== Dashboard Schemas ======
+
+class DashboardPeriod(str, Enum):
+    """Defines available dashboard reporting periods."""
+
+    ALL = "all"
+    MONTH = "month"
+    QUARTER = "quarter"
+    YEAR = "year"
+
+
+class DashboardMetrics(BaseModel):
+    """Represents dashboard summary counts."""
+
+    total: int = Field(ge=0)
+    open: int = Field(ge=0)
+    closed: int = Field(ge=0)
+
+
+class DashboardTaskResponse(BaseModel):
+    """Represents a task displayed on the dashboard."""
+
+    id: int
+    title: str
+    status: TaskStatus
+    priority: TaskPriority
+    due_date: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DashboardResponse(BaseModel):
+    """Represents the authenticated user's dashboard."""
+
+    findings_period: DashboardPeriod
+    questionnaires_period: DashboardPeriod
+
+    findings: DashboardMetrics
+    tasks: DashboardMetrics
+    questionnaires: DashboardMetrics
+
+    top_tasks: list[DashboardTaskResponse]
