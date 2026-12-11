@@ -95,6 +95,13 @@ def get_current_user(
 
     return user
 
+@router.get("/me", response_model=UserResponse)
+def get_employee_profile(
+    current_user: User = Depends(get_current_user)
+) -> User:
+    """Retrieve the authenticated employee's profile."""
+
+    return current_user
 
 def require_roles(*allowed_roles: UserRole):
     """Create a dependency that restricts access to specified user roles."""

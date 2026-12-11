@@ -311,5 +311,65 @@ def test_inactive_user_token(client, reader_user, db_session):
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Account is inactive"
+
+@pytest.mark.parametrize(
+    "user_fixture, expected_role",
+    [
+        ("admin_user", "admin"),
+        ("reader_user", "reader")
+    ]
+)
+def test_employee_profile_success(
+    client, request, user_fixture, expected_role
+):
+    """Verify authenticated employees receive their own profile."""
+    user = request.getfixturevalue(user_fixture)
+
+    login_response = client.post(
+        "/auth/login",
+        json={
+            "email": user.email,
+            "password": "TestPassword123!"
+        }
+    )
+
+    assert login_response.status_code == 200
+    token = login_response.json()["access_token"]
+
+    response = client.get(
+        "/auth/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200
+
+    profile = response.json()
+
+    assert profile["id"] == user.id
+    assert profile["first_name"] == user.first_name
+    assert profile["last_name"] == user.last_name
+    assert profile["email"] == user.email
+    assert profile["role"] == expected_role
+    assert profile["is_active"] is True
+    assert profile["last_login"] is not None
+    assert "password" not in profile
+    assert "password_hash" not in profile
+
+def test_employee_profile_unauthenticated(client):
+    """Verify unauthenticated employees cannot retrieve a profile."""
+    response = client.get("/auth/me")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Authentication Required"
+
+def test_employee_profile_invalid_token(client):
+    """Verify an invalid JWT cannot retrieve an employee profile."""
+    response = client.get(
+        "/auth/me",
+        headers={"Authorization": "Bearer invalid-test-token"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid or expired token"
     
     
