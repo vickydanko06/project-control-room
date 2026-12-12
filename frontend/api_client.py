@@ -284,3 +284,193 @@ def delete_task(token: str, task_id: int) -> None:
     )
 
     response.raise_for_status()
+
+# ====== Questionnaires API ======
+
+def get_questionnaires(
+    token: str,
+    questionnaire_status: str | None = None,
+    analyst_assigned_id: int | None = None,
+    client: str | None = None,
+    line_of_business: str | None = None
+) -> list[dict]:
+    """Retrieve questionnaires with optional filters."""
+
+    params = {
+        "questionnaire_status": questionnaire_status,
+        "analyst_assigned_id": analyst_assigned_id,
+        "client": client,
+        "line_of_business": line_of_business
+    }
+
+    response = requests.get(
+        f"{API_BASE_URL}/questionnaires",
+        headers={"Authorization": f"Bearer {token}"},
+        params=params,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def get_questionnaire(
+    token: str,
+    questionnaire_id: int
+) -> dict:
+    """Retrieve an individual questionnaire."""
+
+    response = requests.get(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def create_questionnaire(
+    token: str,
+    questionnaire_data: dict
+) -> dict:
+    """Create a new questionnaire."""
+
+    response = requests.post(
+        f"{API_BASE_URL}/questionnaires",
+        headers={"Authorization": f"Bearer {token}"},
+        json=questionnaire_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def update_questionnaire(
+    token: str,
+    questionnaire_id: int,
+    questionnaire_data: dict
+) -> dict:
+    """Update questionnaire details."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json=questionnaire_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def update_questionnaire_status(
+    token: str,
+    questionnaire_id: int,
+    status_data: dict
+) -> dict:
+    """Update questionnaire status."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}/status",
+        headers={"Authorization": f"Bearer {token}"},
+        json=status_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def assign_questionnaire(
+    token: str,
+    questionnaire_id: int,
+    assignment_data: dict
+) -> dict:
+    """Reassign a questionnaire."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}/assign",
+        headers={"Authorization": f"Bearer {token}"},
+        json=assignment_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def get_questionnaire_attachments(
+    token: str,
+    questionnaire_id: int
+) -> list[dict]:
+    """Retrieve questionnaire attachment metadata."""
+
+    response = requests.get(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}/attachments",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def delete_questionnaire_attachment(
+    token: str,
+    questionnaire_id: int,
+    attachment_id: int
+) -> None:
+    """Permanently delete a questionnaire attachment."""
+
+    response = requests.delete(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}/attachments/{attachment_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5
+    )
+
+    response.raise_for_status()
+
+def upload_questionnaire_attachment(
+    token: str,
+    questionnaire_id: int,
+    file_name: str,
+    file_content: bytes,
+    content_type: str
+) -> dict:
+    """Upload a file to an existing questionnaire."""
+
+    files = {
+        "file": (
+            file_name,
+            file_content,
+            content_type
+        )
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}/attachments",
+        headers={"Authorization": f"Bearer {token}"},
+        files=files,
+        timeout=60
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+def download_questionnaire_attachment(
+    token: str,
+    questionnaire_id: int,
+    attachment_id: int
+) -> bytes:
+    """Download a questionnaire attachment."""
+
+    download = requests.get(
+        f"{API_BASE_URL}/questionnaires/{questionnaire_id}/attachments/{attachment_id}/download",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=60
+    )
+
+    download.raise_for_status()
+    return download.content

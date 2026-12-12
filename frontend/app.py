@@ -11,6 +11,7 @@ from frontend.auth import initialize_session_state,render_login_form,logout_empl
 from frontend.views.dashboard import render_dashboard
 from frontend.views.findings import render_findings
 from frontend.views.tasks import render_tasks
+from frontend.views.questionnaires import render_questionnaires
 
 st.set_page_config(
     page_title="Project Control Room",
@@ -85,7 +86,7 @@ else:
         render_tasks()
 
     elif selected_page == "Questionnaires":
-        st.subheader(selected_page)
+        render_questionnaires()
 
     elif selected_page == "Document Repository":
         st.subheader(selected_page)
