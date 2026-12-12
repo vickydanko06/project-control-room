@@ -9,6 +9,7 @@ import streamlit as st
 from frontend.api_client import check_backend_health
 from frontend.auth import initialize_session_state,render_login_form,logout_employee,validate_employee_session
 from frontend.views.dashboard import render_dashboard
+from frontend.views.findings import render_findings
 
 st.set_page_config(
     page_title="Project Control Room",
@@ -77,7 +78,7 @@ else:
         render_dashboard()
 
     elif selected_page == "Findings":
-        st.subheader(selected_page)
+        render_findings()
 
     elif selected_page == "My Tasks":
         st.subheader(selected_page)

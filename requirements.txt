@@ -76,7 +76,7 @@ pluggy==1.7.0
 propcache==0.5.4
 protobuf==7.37.0
 pwdlib==0.4.2
-pyarrow==26.0.1
+pyarrow==19.0.1
 pyasn1==0.6.5
 pybase64==1.5.2
 pycparser==3.12

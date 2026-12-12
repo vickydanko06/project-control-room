@@ -69,3 +69,101 @@ def get_dashboard(
     response.raise_for_status()
 
     return response.json()
+
+def get_findings(
+    token: str,
+    finding_status: str | None = None,
+    risk_level: str | None = None,
+    assigned_to_id: int | None = None,
+    include_archived: bool = False
+) -> list[dict]:
+    """Retrieve findings with optional filters."""
+
+    params = {
+    "finding_status": finding_status,
+    "risk_level": risk_level,
+    "assigned_to_id": assigned_to_id,
+    "include_archived": include_archived
+    }
+    findings = requests.get(f"{API_BASE_URL}/findings",
+                            headers={"Authorization": f"Bearer {token}"},
+                            params=params,
+                            timeout=5)
+    findings.raise_for_status()
+    return findings.json()
+
+def get_finding(token: str, finding_id: int) -> dict:
+    """Retrieve an individual finding by its ID."""
+
+    finding = requests.get(f"{API_BASE_URL}/findings/{finding_id}",
+                           headers={"Authorization": f"Bearer {token}"},
+                           timeout=5)
+
+    finding.raise_for_status()
+    return finding.json()
+
+def create_finding(token: str, finding_data: dict) -> dict:
+    """Create a new audit finding."""
+
+    cfinding = requests.post(f"{API_BASE_URL}/findings",
+                            headers={"Authorization": f"Bearer {token}"},
+                            json=finding_data,
+                            timeout=5)
+
+    cfinding.raise_for_status()
+    return cfinding.json()
+
+def update_finding(
+    token: str,
+    finding_id: int,
+    finding_data: dict
+) -> dict:
+    """Update an existing audit finding."""
+
+    ufinding = requests.patch(f"{API_BASE_URL}/findings/{finding_id}",
+                            headers={"Authorization": f"Bearer {token}"},
+                            json=finding_data,
+                            timeout=5,
+                              )
+    ufinding.raise_for_status()
+    return ufinding.json()
+
+def assign_finding(
+    token: str,
+    finding_id: int,
+    assignment_data: dict
+) -> dict:
+    """Assign an audit finding to an employee."""
+    afinding = requests.patch(f"{API_BASE_URL}/findings/{finding_id}/assign",
+                            headers={"Authorization": f"Bearer {token}"},
+                            json=assignment_data,
+                            timeout=5
+                            )
+    afinding.raise_for_status()
+    return afinding.json()
+
+def update_finding_status(
+    token: str,
+    finding_id: int,
+    status_data: dict
+) -> dict:
+    """Update the status of an audit finding."""
+
+    update_status = requests.patch(f"{API_BASE_URL}/findings/{finding_id}/status",
+                                headers={"Authorization": f"Bearer {token}"},
+                                json=status_data,
+                                timeout=5
+                                )
+
+    update_status.raise_for_status()
+    return update_status.json()
+
+def archive_finding(token: str, finding_id: int) -> dict:
+    """Archive an existing audit finding."""
+
+    archive = requests.patch(f"{API_BASE_URL}/findings/{finding_id}/archive",
+                            headers={"Authorization": f"Bearer {token}"},
+                            timeout=5
+                            )
+    archive.raise_for_status()
+    return archive.json()
