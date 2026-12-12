@@ -12,6 +12,7 @@ from frontend.views.dashboard import render_dashboard
 from frontend.views.findings import render_findings
 from frontend.views.tasks import render_tasks
 from frontend.views.questionnaires import render_questionnaires
+from frontend.views.documents import render_documents
 
 st.set_page_config(
     page_title="Project Control Room",
@@ -89,7 +90,7 @@ else:
         render_questionnaires()
 
     elif selected_page == "Document Repository":
-        st.subheader(selected_page)
+        render_documents()
 
     elif selected_page == "AI Assistant":
         st.subheader(selected_page)

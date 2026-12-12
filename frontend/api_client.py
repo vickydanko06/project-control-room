@@ -474,3 +474,176 @@ def download_questionnaire_attachment(
 
     download.raise_for_status()
     return download.content
+
+
+# ====== Document Repository API ======
+
+def get_documents(
+    token: str,
+    file_type: str | None = None,
+    indexing_status: str | None = None,
+    include_archived: bool = False
+) -> list[dict]:
+    """Retrieve repository documents with optional filters."""
+
+    params = {
+        "file_type": file_type,
+        "indexing_status": indexing_status,
+        "include_archived": include_archived
+    }
+
+    response = requests.get(
+        f"{API_BASE_URL}/documents",
+        headers={"Authorization": f"Bearer {token}"},
+        params=params,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def get_document(
+    token: str,
+    document_id: int
+) -> dict:
+    """Retrieve metadata for an individual document."""
+
+    response = requests.get(
+        f"{API_BASE_URL}/documents/{document_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def upload_document(
+    token: str,
+    title: str,
+    version: str,
+    date_published: str,
+    file_name: str,
+    file_content: bytes,
+    content_type: str
+) -> dict:
+    """Upload a repository document and its metadata."""
+
+    data = {
+        "title": title,
+        "version": version,
+        "date_published": date_published
+    }
+
+    files = {
+        "file": (file_name, file_content, content_type)
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/documents",
+        headers={"Authorization": f"Bearer {token}"},
+        data=data,
+        files=files,
+        timeout=180
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def download_document(
+    token: str,
+    document_id: int
+) -> bytes:
+    """Download the physical repository document."""
+
+    response = requests.get(
+        f"{API_BASE_URL}/documents/{document_id}/download",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=60
+    )
+
+    response.raise_for_status()
+    return response.content
+
+
+def update_document_metadata(
+    token: str,
+    document_id: int,
+    document_data: dict
+) -> dict:
+    """Update existing document metadata."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/documents/{document_id}/metadata",
+        headers={"Authorization": f"Bearer {token}"},
+        json=document_data,
+        timeout=180
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def replace_document(
+    token: str,
+    document_id: int,
+    version: str,
+    date_published: str,
+    file_name: str,
+    file_content: bytes,
+    content_type: str
+) -> dict:
+    """Replace an existing document with an updated file."""
+
+    data = {
+        "version": version,
+        "date_published": date_published
+    }
+
+    files = {
+        "file": (file_name, file_content, content_type)
+    }
+
+    response = requests.patch(
+        f"{API_BASE_URL}/documents/{document_id}/replace",
+        headers={"Authorization": f"Bearer {token}"},
+        data=data,
+        files=files,
+        timeout=180
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def archive_document(
+    token: str,
+    document_id: int
+) -> dict:
+    """Archive a repository document."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/documents/{document_id}/archive",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=60
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def delete_document(
+    token: str,
+    document_id: int
+) -> None:
+    """Permanently delete a repository document."""
+
+    response = requests.delete(
+        f"{API_BASE_URL}/documents/{document_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=60
+    )
+
+    response.raise_for_status()

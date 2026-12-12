@@ -527,11 +527,6 @@ def replace_document(
     response_model=DocumentResponse,
     status_code=status.HTTP_200_OK
 )
-@router.patch(
-    "/{document_id}/archive",
-    response_model=DocumentResponse,
-    status_code=status.HTTP_200_OK
-)
 def archive_document(
     document_id: int,
     db: Session = Depends(get_db),
