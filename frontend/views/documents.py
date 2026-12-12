@@ -21,6 +21,8 @@ from frontend.api_client import (
     delete_document
 )
 
+from frontend.styles import style_table
+
 def render_document_upload_form() -> None:
     """Allow authorized employees to upload repository documents."""
 
@@ -615,7 +617,7 @@ def render_documents() -> None:
 
         else:
             st.dataframe(
-                documents,
+                style_table(documents),
                 hide_index=True,
                 column_order=[
                     "id",

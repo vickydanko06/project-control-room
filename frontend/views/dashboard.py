@@ -1,7 +1,8 @@
+
 """
 Project Control Room - Dashboard View
 
-Displays findings, employee tasks, questionnaire metrics
+Displays findings, employee tasks, questionnaire metrics,
 and prioritized employee tasks.
 """
 
@@ -10,13 +11,18 @@ import requests
 
 from frontend.api_client import get_dashboard
 
+from frontend.styles import style_table
+
 
 def render_dashboard() -> None:
     """Display the authenticated employee's dashboard."""
 
     st.subheader("Dashboard")
+    st.caption("Overview of audit and compliance activity.")
 
     token = st.session_state.access_token
+
+    # --- Reporting Period Filters ---
 
     period_options = {
         "All Time": "all",
@@ -25,45 +31,58 @@ def render_dashboard() -> None:
         "Year": "year",
     }
 
-    report_period = st.selectbox(
-        "Findings Reporting Period",
-        options=list(period_options.keys())
-    )
+    filter_col1, filter_col2 = st.columns(2)
+
+    with filter_col1:
+        report_period = st.selectbox(
+            "Findings Reporting Period",
+            options=list(period_options.keys()),
+        )
+
+    with filter_col2:
+        report_period2 = st.selectbox(
+            "Questionnaire Reporting Period",
+            options=list(period_options.keys()),
+        )
 
     findings_period = period_options[report_period]
-
-    report_period2 = st.selectbox("Questionnaire Reporting Period", options=list(period_options.keys()))
-
     questionnaires_period = period_options[report_period2]
+
     try:
         with st.spinner("Loading dashboard..."):
             dashboard = get_dashboard(
                 token,
                 findings_period=findings_period,
-                questionnaires_period =questionnaires_period
+                questionnaires_period=questionnaires_period,
             )
 
+        # --- Findings Metrics ---
 
         st.subheader("Findings")
 
-
         findings = dashboard["findings"]
 
-        # Create three columns
         col1, col2, col3 = st.columns(3)
 
-        with col1:
-            st.metric("Total Findings:",findings["total"])
+        col1.metric(
+            "Total Findings",
+            findings["total"],
+            border=True,
+        )
 
-        with col2:
+        col2.metric(
+            "Open Findings",
+            findings["open"],
+            border=True,
+        )
 
-            st.metric("Open Findings",findings["open"])
+        col3.metric(
+            "Closed Findings",
+            findings["closed"],
+            border=True,
+        )
 
-        with col3:
-            st.metric("Closed Findings",findings["closed"])
-
-
-        st.divider()
+        # --- Employee Task Metrics ---
 
         st.subheader("My Tasks")
 
@@ -71,15 +90,25 @@ def render_dashboard() -> None:
 
         task_col1, task_col2, task_col3 = st.columns(3)
 
-        with task_col1:
-            st.metric("Total Tasks", tasks["total"])
+        task_col1.metric(
+            "Total Tasks",
+            tasks["total"],
+            border=True,
+        )
 
-        with task_col2:
-            st.metric("Open Tasks", tasks["open"])
-        with task_col3:
-            st.metric("Closed Tasks", tasks["closed"])
+        task_col2.metric(
+            "Open Tasks",
+            tasks["open"],
+            border=True,
+        )
 
-        st.divider()
+        task_col3.metric(
+            "Closed Tasks",
+            tasks["closed"],
+            border=True,
+        )
+
+        # --- Questionnaire Metrics ---
 
         st.subheader("Questionnaires")
 
@@ -87,27 +116,42 @@ def render_dashboard() -> None:
 
         qnr_col1, qnr_col2, qnr_col3 = st.columns(3)
 
-        with qnr_col1:
-            st.metric("Total Questionnaires", questionnaires["total"])
+        qnr_col1.metric(
+            "Total Questionnaires",
+            questionnaires["total"],
+            border=True,
+        )
 
-        with qnr_col2:
-            st.metric("Open Questionnaires", questionnaires["open"])
+        qnr_col2.metric(
+            "Open Questionnaires",
+            questionnaires["open"],
+            border=True,
+        )
 
-        with qnr_col3:
-            st.metric("Closed Questionnaires", questionnaires["closed"])
+        qnr_col3.metric(
+            "Closed Questionnaires",
+            questionnaires["closed"],
+            border=True,
+        )
 
+        # --- Prioritized Employee Tasks ---
 
         st.divider()
 
-        st.subheader("Top 5 Priority Tasks")
-
+        st.subheader("My Top 5 Tasks")
+        st.caption("Outstanding tasks ordered by due date and priority.")
 
         top_tasks = dashboard["top_tasks"]
 
         if not top_tasks:
             st.info("No outstanding tasks assigned to you.")
+
         else:
-            st.dataframe(top_tasks, hide_index=True)
+            st.dataframe(
+                style_table(top_tasks),
+                hide_index=True,
+                width="stretch",
+            )
 
     except requests.RequestException:
         st.error(

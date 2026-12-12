@@ -15,6 +15,8 @@ from frontend.api_client import (
     delete_task
 )
 
+from frontend.styles import style_table
+
 
 def render_create_task_form() -> None:
     """Display the form for creating an employee task."""
@@ -392,7 +394,7 @@ def render_tasks() -> None:
             st.info("No tasks match the selected filters.")
         else:
             st.dataframe(
-                tasks,
+                style_table(tasks),
                 hide_index=True,
                 column_order=[
                     "id",

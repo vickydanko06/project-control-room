@@ -15,6 +15,8 @@ from frontend.api_client import (
     archive_finding
 )
 
+from frontend.styles import style_table
+
 
 def render_create_finding_form() -> None:
     """Display the form for creating an audit finding."""
@@ -492,7 +494,7 @@ def render_findings() -> None:
             st.info("No findings match the selected filters.")
         else:
             st.dataframe(
-                finding,
+                style_table(finding),
                 hide_index=True,
                 column_order=[
                     "id",

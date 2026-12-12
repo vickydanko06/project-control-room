@@ -22,6 +22,8 @@ from frontend.api_client import (
     delete_questionnaire_attachment
 )
 
+from frontend.styles import style_table
+
 def render_create_questionnaire_form() -> None:
     """Allow authorized employees to create questionnaires."""
 
@@ -641,7 +643,7 @@ def render_questionnaires() -> None:
 
         else:
             st.dataframe(
-                questionnaires,
+                style_table(questionnaires),
                 hide_index=True,
                 column_order=[
                     "id",
