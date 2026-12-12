@@ -13,6 +13,7 @@ from frontend.views.findings import render_findings
 from frontend.views.tasks import render_tasks
 from frontend.views.questionnaires import render_questionnaires
 from frontend.views.documents import render_documents
+from frontend.views.ai_chat import render_ai_chat
 
 st.set_page_config(
     page_title="Project Control Room",
@@ -93,4 +94,4 @@ else:
         render_documents()
 
     elif selected_page == "AI Assistant":
-        st.subheader(selected_page)
+        render_ai_chat()

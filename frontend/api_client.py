@@ -647,3 +647,46 @@ def delete_document(
     )
 
     response.raise_for_status()
+
+# ============================================================
+# AI Assistant API
+# ============================================================
+
+def get_ai_health(token: str) -> dict:
+    """Retrieve AI service health information."""
+
+    response = requests.get(
+        f"{API_BASE_URL}/ai/health",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def get_ai_stats(token: str) -> dict:
+    """Retrieve AI repository statistics."""
+
+    response = requests.get(
+        f"{API_BASE_URL}/ai/stats",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def ask_ai(token: str, question: str) -> dict:
+    """Submit an employee question to the AI assistant."""
+
+    response = requests.post(
+        f"{API_BASE_URL}/ai/ask",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"question": question},
+        timeout=180
+    )
+
+    response.raise_for_status()
+    return response.json()

@@ -69,9 +69,20 @@ def render_login_form() -> None:
 def logout_employee() -> None:
     """Clear employee authentication and session information."""
 
+    # Preserve authentication notification
+    auth_message = st.session_state.get("auth_message")
+
+    # Clear all session data
+    st.session_state.clear()
+
+    # Reset authentication state
     st.session_state.authenticated = False
     st.session_state.access_token = None
     st.session_state.employee = None
+
+    # Restore authentication notification
+    if auth_message:
+        st.session_state.auth_message = auth_message
 
     st.rerun()
 
