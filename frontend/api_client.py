@@ -167,3 +167,120 @@ def archive_finding(token: str, finding_id: int) -> dict:
                             )
     archive.raise_for_status()
     return archive.json()
+
+# ====== Tasks API ======
+
+def get_my_tasks(
+    token: str,
+    task_status: str | None = None,
+    priority: str | None = None
+) -> list[dict]:
+    """Retrieve tasks belonging to the authenticated employee."""
+
+    params = {
+        "task_status": task_status,
+        "priority": priority
+    }
+
+    response = requests.get(
+        f"{API_BASE_URL}/tasks/me",
+        headers={"Authorization": f"Bearer {token}"},
+        params=params,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def get_task(token: str, task_id: int) -> dict:
+    """Retrieve an individual employee task."""
+
+    response = requests.get(
+        f"{API_BASE_URL}/tasks/{task_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def create_task(token: str, task_data: dict) -> dict:
+    """Create a new task for the authenticated employee."""
+
+    response = requests.post(
+        f"{API_BASE_URL}/tasks",
+        headers={"Authorization": f"Bearer {token}"},
+        json=task_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def update_task(
+    token: str,
+    task_id: int,
+    task_data: dict
+) -> dict:
+    """Update an existing employee task."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/tasks/{task_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json=task_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def update_task_priority(
+    token: str,
+    task_id: int,
+    priority_data: dict
+) -> dict:
+    """Update the priority of an employee task."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/tasks/{task_id}/priority",
+        headers={"Authorization": f"Bearer {token}"},
+        json=priority_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def update_task_status(
+    token: str,
+    task_id: int,
+    status_data: dict
+) -> dict:
+    """Update the status of an employee task."""
+
+    response = requests.patch(
+        f"{API_BASE_URL}/tasks/{task_id}/status",
+        headers={"Authorization": f"Bearer {token}"},
+        json=status_data,
+        timeout=5
+    )
+
+    response.raise_for_status()
+    return response.json()
+
+
+def delete_task(token: str, task_id: int) -> None:
+    """Permanently delete an employee task."""
+
+    response = requests.delete(
+        f"{API_BASE_URL}/tasks/{task_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5
+    )
+
+    response.raise_for_status()
