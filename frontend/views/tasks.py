@@ -27,8 +27,13 @@ def render_create_task_form() -> None:
     if employee["role"] not in ["analyst", "manager", "admin"]:
         return
 
+    form_version = st.session_state.get("task_form_version", 0)
+
     with st.expander("Create Task"):
-        with st.form("create_task_form", clear_on_submit=False):
+        with st.form(
+            f"create_task_form_{form_version}",
+            clear_on_submit=False
+        ):
 
             title = st.text_input("Task Title *", max_chars=255)
             description = st.text_area("Description")
@@ -98,10 +103,14 @@ def render_create_task_form() -> None:
                     with st.spinner("Creating task..."):
                         created_task = create_task(token, task_data)
 
-                    st.success(
+                    st.session_state.task_message = (
                         f"Task #{created_task['id']} "
                         "created successfully!"
                     )
+
+                    st.session_state.task_form_version = form_version + 1
+
+                    st.rerun()
 
                 except requests.HTTPError as exc:
                     st.error(

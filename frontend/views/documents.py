@@ -1,4 +1,3 @@
-
 """
 Project Control Room - Document Repository View
 
@@ -32,9 +31,14 @@ def render_document_upload_form() -> None:
     if employee["role"] not in ["manager", "admin"]:
         return
 
+    form_version = st.session_state.get("document_form_version", 0)
+
     with st.expander("Upload Repository Document"):
 
-        with st.form("upload_document_form", clear_on_submit=False):
+        with st.form(
+            f"upload_document_form_{form_version}",
+            clear_on_submit=False
+        ):
 
             title = st.text_input(
                 "Document Title",
@@ -113,34 +117,18 @@ def render_document_upload_form() -> None:
                             )
                         )
 
-                    st.success(
+                    st.session_state.document_message = (
                         f"Document uploaded successfully. "
                         f"Document ID: {document['id']}"
                     )
 
-                    indexing_status = document["indexing_status"]
+                    st.session_state.document_indexing_message = (
+                        document["indexing_status"]
+                    )
 
-                    if indexing_status == "Indexed":
-                        st.success(
-                            "Document is indexed and available "
-                            "to the AI assistant."
-                        )
+                    st.session_state.document_form_version = form_version + 1
 
-                    elif indexing_status == "Unsupported":
-                        st.info(
-                            "Document stored successfully. "
-                            "This file type does not support AI indexing."
-                        )
-
-                    elif indexing_status == "Failed":
-                        st.warning(
-                            "Document uploaded, but AI indexing failed."
-                        )
-
-                    else:
-                        st.info(
-                            f"Indexing status: {indexing_status}"
-                        )
+                    st.rerun()
 
                 except requests.HTTPError as error:
                     st.error(
@@ -542,6 +530,30 @@ def render_documents() -> None:
 
     if message:
         st.success(message)
+
+    indexing_message = st.session_state.pop(
+        "document_indexing_message", None
+    )
+
+    if indexing_message == "Indexed":
+        st.success(
+            "Document is indexed and available "
+            "to the AI assistant."
+        )
+
+    elif indexing_message == "Unsupported":
+        st.info(
+            "Document stored successfully. "
+            "This file type does not support AI indexing."
+        )
+
+    elif indexing_message == "Failed":
+        st.warning(
+            "Document uploaded, but AI indexing failed."
+        )
+
+    elif indexing_message:
+        st.info(f"Indexing status: {indexing_message}")
 
     render_document_upload_form()
 

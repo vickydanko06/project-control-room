@@ -28,8 +28,13 @@ def render_create_finding_form() -> None:
     if employee["role"] not in ["analyst", "manager", "admin"]:
         return
 
+    form_version = st.session_state.get("finding_form_version", 0)
+
     with st.expander("Create Finding"):
-        with st.form("create_finding_form", clear_on_submit=False):
+        with st.form(
+            f"create_finding_form_{form_version}",
+            clear_on_submit=False
+        ):
 
             col1, col2 = st.columns(2)
 
@@ -119,10 +124,14 @@ def render_create_finding_form() -> None:
                             finding_data
                         )
 
-                    st.success(
+                    st.session_state.finding_message = (
                         f"Finding #{created_finding['id']} "
                         "created successfully!"
                     )
+
+                    st.session_state.finding_form_version = form_version + 1
+
+                    st.rerun()
 
                 except requests.HTTPError as exc:
                     st.error(

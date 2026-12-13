@@ -35,10 +35,12 @@ def render_create_questionnaire_form() -> None:
     ]:
         return
 
+    form_version = st.session_state.get("questionnaire_form_version", 0)
+
     with st.expander("Create Questionnaire"):
 
         with st.form(
-            "create_questionnaire_form",
+            f"create_questionnaire_form_{form_version}",
             clear_on_submit=False
         ):
 
@@ -111,10 +113,14 @@ def render_create_questionnaire_form() -> None:
                     questionnaire_data
                 )
 
-                st.success(
+                st.session_state.questionnaire_message = (
                     f"Questionnaire #{questionnaire['id']} "
                     "created successfully."
                 )
+
+                st.session_state.questionnaire_form_version = form_version + 1
+
+                st.rerun()
 
             except requests.exceptions.HTTPError as error:
                 st.error(
