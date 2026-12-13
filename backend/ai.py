@@ -136,7 +136,7 @@ def ask_ai(
         ) from exc
 
     # Extract citation numbers
-    citations = re.findall(r"\[Source (\d+)\]", answer)
+    citations = re.findall(r"\[Source\s*(\d+)\]", answer)
 
     # Validate citation references
     valid_citations = bool(citations) and all(

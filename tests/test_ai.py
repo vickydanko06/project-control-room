@@ -224,8 +224,12 @@ def test_ai_empty_repository_stats(client, admin_user):
         "model": ai_module.OLLAMA_MODEL
     }
 
+@pytest.mark.parametrize(
+    "citation",
+    ["[Source 1]", "[Source1]", "[Source  1]"]
+)
 def test_ai_valid_answer(
-    client, admin_user, monkeypatch, sample_chunks
+    client, admin_user, monkeypatch, sample_chunks, citation
 ):
     """Verify grounded answers and source metadata."""
 
@@ -240,7 +244,7 @@ def test_ai_valid_answer(
     monkeypatch.setattr(
         ai_module,
         "generate_answer",
-        Mock(return_value="The deadline is 15 days. [Source 1]")
+        Mock(return_value=f"The deadline is 15 days. {citation}")
     )
 
     response = client.post(
@@ -254,7 +258,7 @@ def test_ai_valid_answer(
     data = response.json()
 
     assert "15 days" in data["answer"]
-    assert "[Source 1]" in data["answer"]
+    assert citation in data["answer"]
     assert len(data["sources"]) == 1
     assert data["sources"][0]["document_id"] == 1
     assert data["sources"][0]["version"] == "2"
@@ -309,8 +313,12 @@ def test_ai_missing_citation(
     assert response.json()["answer"] == ai_module.INSUFFICIENT_CONTEXT_RESPONSE
     assert response.json()["sources"] == []
 
+@pytest.mark.parametrize(
+    "citation",
+    ["[Source 1] [Source 2]", "[Source2]", "[Source0]"]
+)
 def test_ai_invalid_citation(
-    client, admin_user, monkeypatch, sample_chunks
+    client, admin_user, monkeypatch, sample_chunks, citation
 ):
     """Reject citations referencing nonexistent sources."""
 
@@ -325,7 +333,7 @@ def test_ai_invalid_citation(
     monkeypatch.setattr(
         ai_module,
         "generate_answer",
-        Mock(return_value="The deadline is 15 days. [Source 1] [Source 2]")
+        Mock(return_value=f"The deadline is 15 days. {citation}")
     )
 
     response = client.post(
