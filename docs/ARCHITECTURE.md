@@ -1,7 +1,7 @@
 # Project Control Room — Architecture
 
-**Author:** Vicky Danko  
-**Project:** Coding Temple AI Software Engineering Capstone  
+**Author:** Vicky Danko
+**Project:** Coding Temple AI Software Engineering Capstone
 **Version:** MVP — December 2026
 
 ## 1. System overview
