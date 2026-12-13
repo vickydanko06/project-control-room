@@ -43,6 +43,8 @@ Compliance professionals often manage deadlines, findings, questionnaires, and p
 
 ## Architecture
 
+For detailed system architecture, database relationships, and RAG workflows, see the [Technical Architecture Documentation](docs/ARCHITECTURE.md).
+
 Control Room uses three Docker services on a shared network. ChromaDB is embedded in the backend rather than deployed as a separate service.
 
 ```mermaid
